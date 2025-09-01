@@ -5,14 +5,20 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.example.unscramble.data.allWords
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.update
 
 class GameViewModel: ViewModel() {
-    private val _uiState = MutableStateFlow(GameUiState())
-val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
+    private val _uiState = MutableStateFlow(GameUiState()) // initial value
+val uiState: StateFlow<GameUiState> = _uiState.asStateFlow() // .asStateFlow() makes the StateFlow read-only to the outside world
 
-    private lateinit var currentWord: String
+    private lateinit var currentWord: String // lateinit - before using the variable, it must be initialized
     private var usedWords: MutableSet<String> = mutableSetOf()
 
+    var userGuess by mutableStateOf("")
+        private set
 
     private fun pickRandomWordAndShuffle(): String {
         // Continue picking up a new random word until you get one that hasn't been used before
@@ -25,6 +31,17 @@ val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
         }
     }
 
+    fun checkUserGuess() {
+
+        if (userGuess.equals(currentWord, ignoreCase = true)) {
+        } else {
+            _uiState.update { currentState ->
+                currentState.copy(isGuessedWordWrong = true)
+            }
+        }
+        // Reset user guess
+        updateUserGuess("")
+    }
     private fun shuffleCurrentWord(word: String): String {
         val tempWord = word.toCharArray()
         // Scramble the word
@@ -34,7 +51,9 @@ val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
         }
         return String(tempWord)
     }
-
+    fun updateUserGuess(guessedWord: String){
+        userGuess = guessedWord
+    }
     fun resetGame() {
         usedWords.clear()
         _uiState.value = GameUiState(currentScrambledWord = pickRandomWordAndShuffle())
