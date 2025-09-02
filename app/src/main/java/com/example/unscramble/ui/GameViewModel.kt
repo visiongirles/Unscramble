@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.flow.update
+import com.example.unscramble.data.SCORE_INCREASE
+
 
 class GameViewModel: ViewModel() {
     private val _uiState = MutableStateFlow(GameUiState()) // initial value
@@ -34,6 +36,9 @@ val uiState: StateFlow<GameUiState> = _uiState.asStateFlow() // .asStateFlow() m
     fun checkUserGuess() {
 
         if (userGuess.equals(currentWord, ignoreCase = true)) {
+            val updatedScore = _uiState.value.score.plus(SCORE_INCREASE) //
+            updateGameState(updatedScore)
+//            val updateAllProperties = _uiState.update { it.copy(score =+SCORE_INCREASE )  }
         } else {
             _uiState.update { currentState ->
                 currentState.copy(isGuessedWordWrong = true)
@@ -41,6 +46,16 @@ val uiState: StateFlow<GameUiState> = _uiState.asStateFlow() // .asStateFlow() m
         }
         // Reset user guess
         updateUserGuess("")
+    }
+    private fun updateGameState(updatedScore: Int) {
+        _uiState.update { currentState ->
+            currentState.copy(
+                isGuessedWordWrong = false,
+                currentWordCount = currentState.currentWordCount.inc(),
+                currentScrambledWord = pickRandomWordAndShuffle(),
+                score = updatedScore
+            )
+        }
     }
     private fun shuffleCurrentWord(word: String): String {
         val tempWord = word.toCharArray()
@@ -54,6 +69,9 @@ val uiState: StateFlow<GameUiState> = _uiState.asStateFlow() // .asStateFlow() m
     fun updateUserGuess(guessedWord: String){
         userGuess = guessedWord
     }
+
+
+
     fun resetGame() {
         usedWords.clear()
         _uiState.value = GameUiState(currentScrambledWord = pickRandomWordAndShuffle())
